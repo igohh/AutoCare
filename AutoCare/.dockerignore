@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.git
+.bolt
+node_modules
+dist
+dist-ssr
+backend/__pycache__
+backend/*.db
+backend/data
+*.log
