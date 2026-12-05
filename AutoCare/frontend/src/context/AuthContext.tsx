@@ -1,5 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import type { ReactNode } from "react";
 
 interface AuthUser {
   id: string;
@@ -24,10 +31,12 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const apiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '/api';
+  const apiUrl =
+    (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ||
+    "/api";
 
   const readSession = useCallback(async () => {
-    const token = localStorage.getItem('auth_token');
+    const token = localStorage.getItem("auth_token");
     if (!token) {
       setSession(null);
       setLoading(false);
@@ -38,11 +47,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await fetch(`${apiUrl}/auth/session`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!response.ok) throw new Error('Session expired');
+      if (!response.ok) throw new Error("Session expired");
       const data = await response.json();
       setSession({ user: data.user });
     } catch {
-      localStorage.removeItem('auth_token');
+      localStorage.removeItem("auth_token");
       setSession(null);
     } finally {
       setLoading(false);
@@ -53,36 +62,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void readSession();
   }, [readSession]);
 
-  const authenticate = useCallback(async (path: '/auth/signin' | '/auth/signup', email: string, password: string) => {
-    try {
-      const response = await fetch(`${apiUrl}${path}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await response.json();
-      if (!response.ok) return data.error || 'Authentication failed.';
-      localStorage.setItem('auth_token', data.token);
-      setSession({ user: data.user });
-      return null;
-    } catch {
-      return 'Could not connect to the Flask backend.';
-    }
-  }, [apiUrl]);
+  const authenticate = useCallback(
+    async (
+      path: "/auth/signin" | "/api/auth/signup",
+      email: string,
+      password: string,
+    ) => {
+      try {
+        const response = await fetch(`${apiUrl}${path}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await response.json();
+        if (!response.ok) return data.error || "Authentication failed.";
+        localStorage.setItem("auth_token", data.token);
+        setSession({ user: data.user });
+        return null;
+      } catch {
+        return "Could not connect to the Flask backend.";
+      }
+    },
+    [apiUrl],
+  );
 
-  const signIn = useCallback(async (email: string, password: string): Promise<string | null> =>
-    authenticate('/auth/signin', email, password), [authenticate]);
+  const signIn = useCallback(
+    async (email: string, password: string): Promise<string | null> =>
+      authenticate("/auth/signin", email, password),
+    [authenticate],
+  );
 
-  const signUp = useCallback(async (email: string, password: string): Promise<string | null> =>
-    authenticate('/auth/signup', email, password), [authenticate]);
+  const signUp = useCallback(
+    async (email: string, password: string): Promise<string | null> =>
+      authenticate("/api/auth/signup", email, password),
+    [authenticate],
+  );
 
   const signOut = useCallback(async () => {
-    localStorage.removeItem('auth_token');
+    localStorage.removeItem("auth_token");
     setSession(null);
   }, []);
 
   const value = useMemo(
-    () => ({ session, user: session?.user ?? null, loading, signIn, signUp, signOut }),
+    () => ({
+      session,
+      user: session?.user ?? null,
+      loading,
+      signIn,
+      signUp,
+      signOut,
+    }),
     [session, loading, signIn, signUp, signOut],
   );
 
@@ -91,6 +120,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }
