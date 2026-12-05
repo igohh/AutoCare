@@ -37,7 +37,7 @@ The API creates the required tables in Neon when it starts. Existing local SQLit
    VITE_API_URL=https://YOUR-RENDER-SERVICE.onrender.com/api
    ```
 
-   Replace the example with the backend URL from Render. Redeploy after setting or changing environment variables.
+   Replace the example with the backend URL from Render, including `/api`. The frontend also appends `/api` if the service URL is entered without it. Redeploy after setting or changing environment variables.
 
 4. Copy the deployed Vercel URL, for example `https://autocare.vercel.app`.
 

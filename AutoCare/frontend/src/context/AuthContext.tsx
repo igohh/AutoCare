@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
+import { API_URL } from "@/lib/api";
 
 interface AuthUser {
   id: string;
@@ -31,9 +32,6 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const apiUrl =
-    (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ||
-    "/api";
 
   const readSession = useCallback(async () => {
     const token = localStorage.getItem("auth_token");
@@ -44,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const response = await fetch(`${apiUrl}/auth/session`, {
+      const response = await fetch(`${API_URL}/auth/session`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error("Session expired");
@@ -56,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [apiUrl]);
+  }, []);
 
   useEffect(() => {
     void readSession();
@@ -64,12 +62,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const authenticate = useCallback(
     async (
-      path: "/api/auth/signin" | "/api/auth/signup",
+      path: "/auth/signin" | "/auth/signup",
       email: string,
       password: string,
     ) => {
       try {
-        const response = await fetch(`${apiUrl}${path}`, {
+        const response = await fetch(`${API_URL}${path}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password }),
@@ -83,18 +81,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return "Could not connect to the Flask backend.";
       }
     },
-    [apiUrl],
+    [],
   );
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<string | null> =>
-      authenticate("/api/auth/signin", email, password),
+      authenticate("/auth/signin", email, password),
     [authenticate],
   );
 
   const signUp = useCallback(
     async (email: string, password: string): Promise<string | null> =>
-      authenticate("/api/auth/signup", email, password),
+      authenticate("/auth/signup", email, password),
     [authenticate],
   );
 
