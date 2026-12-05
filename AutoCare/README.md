@@ -1,5 +1,9 @@
 # AutoCare Vehicle Maintenance Tracker
 
+## NOTICE:
+
+.The project conatains VULNERABiLiTiES use the code cautiously.
+
 The project has a React/Vite frontend and a Flask API. Deploy the frontend to Vercel, the API to Render, and use Neon for PostgreSQL.
 
 ## Deploy the backend to Render
@@ -34,6 +38,7 @@ The API creates the required tables in Neon when it starts. Existing local SQLit
    ```
 
    Replace the example with the backend URL from Render. Redeploy after setting or changing environment variables.
+
 4. Copy the deployed Vercel URL, for example `https://autocare.vercel.app`.
 
 ## Connect the frontend and backend
