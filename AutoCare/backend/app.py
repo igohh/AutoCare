@@ -4,30 +4,70 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt
+import psycopg
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from psycopg.rows import dict_row
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
+APP_ENV = os.environ.get("APP_ENV", "development")
+DATABASE_URL = os.environ.get("DATABASE_URL")
+if APP_ENV == "production" and not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL must be set in production.")
+
+JWT_SECRET = os.environ.get("JWT_SECRET")
+if APP_ENV == "production" and not JWT_SECRET:
+    raise RuntimeError("JWT_SECRET must be set in production.")
+JWT_SECRET = JWT_SECRET or "local-development-secret-change-me"
+
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",")
     if origin.strip()
 ]
 CORS(app, resources={r"/api/*": {"origins": CORS_ORIGINS}})
-DATABASE = os.environ.get(
+SQLITE_DATABASE = os.environ.get(
     "DATABASE_PATH",
     os.path.join(os.path.dirname(__file__), "vehicle_tracker.db"),
 )
-JWT_SECRET = os.environ.get("JWT_SECRET", "local-development-secret-change-me")
 
 
 def get_db():
-    os.makedirs(os.path.dirname(os.path.abspath(DATABASE)), exist_ok=True)
-    db = sqlite3.connect(DATABASE)
+    if DATABASE_URL:
+        return DatabaseConnection(psycopg.connect(DATABASE_URL, row_factory=dict_row), postgres=True)
+
+    os.makedirs(os.path.dirname(os.path.abspath(SQLITE_DATABASE)), exist_ok=True)
+    db = sqlite3.connect(SQLITE_DATABASE)
     db.row_factory = sqlite3.Row
-    db.execute("PRAGMA foreign_keys = ON")
-    return db
+    connection = DatabaseConnection(db, postgres=False)
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+class DatabaseConnection:
+    def __init__(self, connection, postgres):
+        self.connection = connection
+        self.postgres = postgres
+
+    def execute(self, query, parameters=()):
+        if self.postgres:
+            query = query.replace("?", "%s")
+        return self.connection.execute(query, parameters)
+
+    def executescript(self, script):
+        for statement in script.split(";"):
+            if statement.strip():
+                self.execute(statement)
+
+    def commit(self):
+        self.connection.commit()
+
+    def close(self):
+        self.connection.close()
+
+
+INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg.IntegrityError)
 
 
 def init_db():
@@ -131,7 +171,7 @@ def signup():
         db.execute("INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
                    (user_id, email, generate_password_hash(password), now_iso()))
         db.commit()
-    except sqlite3.IntegrityError:
+    except INTEGRITY_ERRORS:
         db.close()
         return jsonify({"error": "An account with this email already exists. Try signing in."}), 409
     db.close()
@@ -200,9 +240,9 @@ def create_vehicle():
              data["fuel_type"], data["purchase_date"], int(data["current_odometer"]), now, now))
         db.commit()
         row = db.execute("SELECT * FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
-    except (sqlite3.IntegrityError, KeyError, ValueError) as exc:
+    except (*INTEGRITY_ERRORS, KeyError, ValueError) as exc:
         db.close()
-        message = "You already have a vehicle with this registration number." if isinstance(exc, sqlite3.IntegrityError) else "Invalid vehicle data."
+        message = "You already have a vehicle with this registration number." if isinstance(exc, INTEGRITY_ERRORS) else "Invalid vehicle data."
         return jsonify({"error": message}), 400
     db.close()
     return jsonify(dict(row)), 201
@@ -226,9 +266,9 @@ def update_vehicle(vehicle_id):
                     data["purchase_date"], int(data["current_odometer"]), now_iso(), vehicle_id))
         db.commit()
         row = db.execute("SELECT * FROM vehicles WHERE id=?", (vehicle_id,)).fetchone()
-    except (sqlite3.IntegrityError, KeyError, ValueError) as exc:
+    except (*INTEGRITY_ERRORS, KeyError, ValueError) as exc:
         db.close()
-        message = "You already have a vehicle with this registration number." if isinstance(exc, sqlite3.IntegrityError) else "Invalid vehicle data."
+        message = "You already have a vehicle with this registration number." if isinstance(exc, INTEGRITY_ERRORS) else "Invalid vehicle data."
         return jsonify({"error": message}), 400
     db.close()
     return jsonify(dict(row))
@@ -302,7 +342,7 @@ def create_service_record():
              data.get("next_service_date") or None, data.get("next_service_odometer") or None, now, now))
         db.commit()
         row = db.execute("SELECT * FROM service_records WHERE id=?", (record_id,)).fetchone()
-    except (sqlite3.IntegrityError, KeyError, ValueError):
+    except (*INTEGRITY_ERRORS, KeyError, ValueError):
         db.close()
         return jsonify({"error": "Invalid service record data."}), 400
     db.close()
@@ -328,7 +368,7 @@ def update_service_record(record_id):
                     data.get("next_service_odometer") or None, now_iso(), record_id))
         db.commit()
         row = db.execute("SELECT * FROM service_records WHERE id=?", (record_id,)).fetchone()
-    except (sqlite3.IntegrityError, KeyError, ValueError):
+    except (*INTEGRITY_ERRORS, KeyError, ValueError):
         db.close()
         return jsonify({"error": "Invalid service record data."}), 400
     db.close()

@@ -23,7 +23,9 @@ Open PowerShell and change to the project folder:
 
 ```powershell
 cd "D:\onedrive\Desktop\vehicle_maintenance_tracker\AutoCare"
+cd frontend
 npm ci
+cd ..
 ```
 
 ## 2. Set up the Python backend
@@ -74,6 +76,7 @@ Open a second PowerShell terminal and run:
 
 ```powershell
 cd "D:\onedrive\Desktop\vehicle_maintenance_tracker\AutoCare"
+cd frontend
 npm run dev
 ```
 
@@ -87,5 +90,5 @@ Choose **Create account** in the app to sign up. Then add a vehicle and service 
 
 - **Port 5000 is already in use:** Stop the other process using that port, then restart Flask.
 - **The app loads but API requests fail:** Check that Flask is still running and that `http://localhost:5000/api/health` responds successfully.
-- **`npm ci` fails:** Confirm you are in the `AutoCare` folder and that `package-lock.json` is present.
+- **`npm ci` fails:** Confirm you are in the `AutoCare\frontend` folder and that `package-lock.json` is present there.
 - **Python activation is blocked:** Use the current-session execution policy command above, or install dependencies using `.\.venv\Scripts\python.exe`.
