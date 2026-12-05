@@ -150,7 +150,7 @@ def require_user():
     return user, None
 
 
-@app.get("/api/health")
+@app.get("/")
 def health():
     return jsonify({"status": "ok"})
 
