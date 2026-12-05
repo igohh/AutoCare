@@ -64,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const authenticate = useCallback(
     async (
-      path: "/auth/signin" | "/api/auth/signup",
+      path: "/api/auth/signin" | "/api/auth/signup",
       email: string,
       password: string,
     ) => {
@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<string | null> =>
-      authenticate("/auth/signin", email, password),
+      authenticate("/api/auth/signin", email, password),
     [authenticate],
   );
 
